@@ -51,6 +51,8 @@
           inventory = output: {
             children = builtins.mapAttrs (_: cfg: {
               what = "Hjem configuration";
+              derivationAttrPath = [ "build" ];
+              forSystems = if cfg ? system then [ cfg.system ] else [ ];
               evalChecks.hasManifest = cfg ? manifest && (cfg.manifest.version or null) == 3;
             }) output;
           };

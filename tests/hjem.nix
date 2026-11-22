@@ -154,11 +154,17 @@ in
       in
       {
         aliceValid = inv.children.alice.evalChecks.hasManifest;
+        aliceDerivationAttrPath = inv.children.alice.derivationAttrPath;
+        aliceForSystems = inv.children.alice.forSystems;
         invalidValid = inv.children.invalid.evalChecks.hasManifest;
+        invalidForSystems = inv.children.invalid.forSystems;
       };
     expected = {
       aliceValid = true;
+      aliceDerivationAttrPath = [ "build" ];
+      aliceForSystems = [ "x86_64-linux" ];
       invalidValid = false;
+      invalidForSystems = [ ];
     };
   };
 

@@ -28,3 +28,6 @@ Convention-based Nix flake builder on `adios-flake` with `hjem` / `hjem-rum` Man
 - **Tests**: `nix develop -c nix-unit tests/default.nix` (must pass all tests offline).
 - **Formatting**: `nix fmt` (`nixfmt-tree`, RFC 166).
 - **Git & Context**: Never read `flake.lock`. Stage only modified target files and use Conventional Commits.
+
+## Error Handling (Fail-Fast)
+- **No Silent Fallbacks**: Never mask Nix evaluation failures with `builtins.tryEval` or silent defaults (`or {}`). Always propagate explicit errors or non-zero exit codes.

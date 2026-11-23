@@ -47,12 +47,14 @@
             hjem-lib =
               if hjem ? hjem-lib.${hostSystem} then
                 hjem.hjem-lib.${hostSystem}
+              else if hjem ? hjem-lib.default then
+                hjem.hjem-lib.default
+              else if hjem ? lib then
+                hjem.lib
               else if builtins.pathExists "${hjem}/lib.nix" then
                 import "${hjem}/lib.nix" { inherit lib pkgs; }
-              else if hjem ? hjem-lib then
-                hjem.hjem-lib.default or { }
               else
-                hjem.lib or { };
+                throw "red-tape: inputs.hjem does not export a valid hjem-lib or lib.nix";
 
             utils =
               if builtins.pathExists "${inputs.nixpkgs}/nixos/lib/utils.nix" then
@@ -106,16 +108,21 @@
 
             # Synthesize Hjem Manifest v3 schema
             rawFiles = [
-              (cfg.files or { })
+              (cfg.files or (throw "red-tape: hjem configuration missing 'files' attribute"))
             ]
             ++ lib.optionals (cfg ? xdg) [
-              (cfg.xdg.cache.files or { })
-              (cfg.xdg.config.files or { })
-              (cfg.xdg.data.files or { })
-              (cfg.xdg.state.files or { })
+              (cfg.xdg.cache.files or (throw "red-tape: hjem configuration missing 'xdg.cache.files' attribute"))
+              (cfg.xdg.config.files or (throw "red-tape: hjem configuration missing 'xdg.config.files' attribute")
+              )
+              (cfg.xdg.data.files or (throw "red-tape: hjem configuration missing 'xdg.data.files' attribute"))
+              (cfg.xdg.state.files or (throw "red-tape: hjem configuration missing 'xdg.state.files' attribute"))
             ];
 
-            toManifestFile = hjem-lib.fileToJson or (f: f);
+            toManifestFile =
+              if hjem-lib ? fileToJson then
+                hjem-lib.fileToJson
+              else
+                throw "red-tape: hjem-lib does not export required fileToJson function";
 
             activeFiles = map toManifestFile (
               lib.flatten (map (set: lib.filter (file: file.enable or true) (builtins.attrValues set)) rawFiles)
@@ -126,7 +133,7 @@
               files = activeFiles;
             };
 
-            packages = cfg.packages or [ ];
+            packages = cfg.packages or (throw "red-tape: hjem configuration missing 'packages' attribute");
           in
           {
             inherit manifest packages;

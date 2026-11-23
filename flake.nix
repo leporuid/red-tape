@@ -52,8 +52,15 @@
             children = builtins.mapAttrs (_: cfg: {
               what = "Hjem configuration";
               derivationAttrPath = [ "build" ];
-              forSystems = if cfg ? system then [ cfg.system ] else [ ];
-              evalChecks.hasManifest = cfg ? manifest && (cfg.manifest.version or null) == 3;
+              forSystems =
+                if cfg ? system && builtins.isString cfg.system && cfg.system != "" then
+                  [ cfg.system ]
+                else
+                  throw "red-tape: hjemConfiguration missing required 'system' attribute";
+              evalChecks = {
+                hasManifest = cfg ? manifest && (cfg.manifest.version or null) == 3;
+                hasValidSystem = cfg ? system && builtins.isString cfg.system && cfg.system != "";
+              };
             }) output;
           };
         };
@@ -65,9 +72,11 @@
             children = builtins.mapAttrs (name: _: {
               what = "Hjem module";
               evalChecks.isValid =
-                builtins.isAttrs output.${name}
-                || builtins.isFunction output.${name}
-                || builtins.isPath output.${name};
+                let
+                  raw = output.${name};
+                  mod = if builtins.isPath raw then import raw else raw;
+                in
+                builtins.isAttrs mod || builtins.isFunction mod;
             }) output;
           };
         };
@@ -79,9 +88,11 @@
             children = builtins.mapAttrs (name: _: {
               what = "Hjem-Rum module";
               evalChecks.isValid =
-                builtins.isAttrs output.${name}
-                || builtins.isFunction output.${name}
-                || builtins.isPath output.${name};
+                let
+                  raw = output.${name};
+                  mod = if builtins.isPath raw then import raw else raw;
+                in
+                builtins.isAttrs mod || builtins.isFunction mod;
             }) output;
           };
         };

@@ -148,23 +148,37 @@ in
         inv = flake.hjemSchemas.hjemConfigurations.inventory {
           alice = hjemResult.hjemConfigurations.alice;
           invalid = {
+            system = "x86_64-linux";
             manifest.version = 2;
+          };
+          missingSystem = {
+            manifest.version = 3;
           };
         };
       in
       {
         aliceValid = inv.children.alice.evalChecks.hasManifest;
+        aliceHasValidSystem = inv.children.alice.evalChecks.hasValidSystem;
         aliceDerivationAttrPath = inv.children.alice.derivationAttrPath;
         aliceForSystems = inv.children.alice.forSystems;
         invalidValid = inv.children.invalid.evalChecks.hasManifest;
+        invalidHasValidSystem = inv.children.invalid.evalChecks.hasValidSystem;
         invalidForSystems = inv.children.invalid.forSystems;
+        missingSystemValid = inv.children.missingSystem.evalChecks.hasManifest;
+        missingSystemHasValidSystem = inv.children.missingSystem.evalChecks.hasValidSystem;
+        missingSystemThrows = (builtins.tryEval inv.children.missingSystem.forSystems).success;
       };
     expected = {
       aliceValid = true;
+      aliceHasValidSystem = true;
       aliceDerivationAttrPath = [ "build" ];
       aliceForSystems = [ "x86_64-linux" ];
       invalidValid = false;
-      invalidForSystems = [ ];
+      invalidHasValidSystem = true;
+      invalidForSystems = [ "x86_64-linux" ];
+      missingSystemValid = true;
+      missingSystemHasValidSystem = false;
+      missingSystemThrows = false;
     };
   };
 

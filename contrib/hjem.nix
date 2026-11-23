@@ -68,12 +68,19 @@
                     };
                   };
                 }
+              else if !isDarwin then
+                throw "red-tape: hjem contrib requires '${inputs.nixpkgs}/nixos/lib/utils.nix' on non-Darwin platforms"
               else
                 { };
 
             # Platform-specific Hjem core modules + optional ecosystem extensions
             hjemModules = lib.flatten [
-              (lib.optional (builtins.pathExists "${hjem}/modules/common/user.nix") "${hjem}/modules/common/user.nix")
+              (
+                if builtins.pathExists "${hjem}/modules/common/user.nix" then
+                  "${hjem}/modules/common/user.nix"
+                else
+                  throw "red-tape: inputs.hjem is missing required '${hjem}/modules/common/user.nix'"
+              )
               (lib.optional (
                 !isDarwin && builtins.pathExists "${hjem}/modules/nixos/systemd.nix"
               ) "${hjem}/modules/nixos/systemd.nix")

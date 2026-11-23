@@ -256,6 +256,14 @@ let
     };
     nixos = {
       outputKey = "nixosConfigurations";
+      getSystem =
+        h:
+        h.config.nixpkgs.hostPlatform.system
+          or (throw "red-tape: nixos host missing config.nixpkgs.hostPlatform.system");
+      getCheckTarget =
+        h:
+        h.config.system.build.toplevel
+          or (throw "red-tape: nixos host missing config.system.build.toplevel");
       build =
         {
           name,
@@ -263,12 +271,14 @@ let
           specialArgs,
           inputs,
         }:
-        inputs.nixpkgs.lib.nixosSystem {
-          modules = [ info.configPath ];
-          specialArgs = specialArgs // {
-            hostName = name;
-          };
-        };
+        builtins.addErrorContext "while building nixos host '${name}'" (
+          inputs.nixpkgs.lib.nixosSystem {
+            modules = [ info.configPath ];
+            specialArgs = specialArgs // {
+              hostName = name;
+            };
+          }
+        );
     };
   };
 
@@ -340,8 +350,16 @@ let
               let
                 h = loaded.${n};
                 builder = hostTypes.${h.type};
-                getSystem = builder.getSystem or (v: v.config.nixpkgs.hostPlatform.system or null);
-                getCheckTarget = builder.getCheckTarget or (v: v.config.system.build.toplevel or null);
+                getSystem =
+                  builder.getSystem or (
+                    v:
+                    v.config.nixpkgs.hostPlatform.system or (throw "red-tape: host type '${h.type}' missing getSystem")
+                  );
+                getCheckTarget =
+                  builder.getCheckTarget or (
+                    v:
+                    v.config.system.build.toplevel or (throw "red-tape: host type '${h.type}' missing getCheckTarget")
+                  );
                 s = getSystem h.value;
                 target = if s == system then getCheckTarget h.value else null;
               in

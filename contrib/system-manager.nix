@@ -13,7 +13,14 @@
       ];
       hostTypes.system-manager = {
         outputKey = "systemConfigs";
-        getCheckTarget = h: h.config.system.build.toplevel or h.config.build.toplevel or null;
+        getSystem =
+          h:
+          h.config.nixpkgs.hostPlatform.system or h.config.system.build.toplevel.system
+            or (throw "red-tape: system-manager host missing hostPlatform.system");
+        getCheckTarget =
+          h:
+          h.config.system.build.toplevel or h.config.build.toplevel
+            or (throw "red-tape: system-manager host missing toplevel check target");
         build =
           {
             name,

@@ -13,8 +13,14 @@
       ];
       hostTypes.home-manager = {
         outputKey = "homeConfigurations";
-        getSystem = h: h.pkgs.stdenv.hostPlatform.system or h.pkgs.system or null;
-        getCheckTarget = h: h.activationPackage or h.config.home.activationPackage or null;
+        getSystem =
+          h:
+          h.pkgs.stdenv.hostPlatform.system or h.pkgs.system
+            or (throw "red-tape: home-manager host missing pkgs.stdenv.hostPlatform.system");
+        getCheckTarget =
+          h:
+          h.activationPackage or h.config.home.activationPackage
+            or (throw "red-tape: home-manager host missing activationPackage");
         build =
           {
             name,
@@ -30,13 +36,15 @@
             systemFile = info.hostPath + "/system.nix";
             hostSystem = if builtins.pathExists systemFile then import systemFile else system;
           in
-          hm.lib.homeManagerConfiguration {
-            pkgs = pkgsFor hostSystem;
-            modules = [ info.configPath ];
-            extraSpecialArgs = specialArgs // {
-              hostName = name;
-            };
-          };
+          builtins.addErrorContext "while building home-manager host '${name}'" (
+            hm.lib.homeManagerConfiguration {
+              pkgs = pkgsFor hostSystem;
+              modules = [ info.configPath ];
+              extraSpecialArgs = specialArgs // {
+                hostName = name;
+              };
+            }
+          );
       };
       moduleTypes = {
         home = "homeModules";

@@ -15,7 +15,7 @@
         outputKey = "darwinConfigurations";
         getSystem =
           h:
-          h.config.nixpkgs.hostPlatform.system
+          h.config.nixpkgs.hostPlatform.system or h.pkgs.stdenv.hostPlatform.system or h.config.nixpkgs.system
             or (throw "red-tape: darwin host missing config.nixpkgs.hostPlatform.system");
         getCheckTarget =
           h:
@@ -27,13 +27,28 @@
             info,
             specialArgs,
             inputs,
+            system ? null,
           }:
           let
             nd = inputs.nix-darwin or (throw "red-tape: darwin contrib needs inputs.nix-darwin");
+            systemFile = info.hostPath + "/system.nix";
+            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
           in
           builtins.addErrorContext "while building darwin host '${name}'" (
             nd.lib.darwinSystem {
-              modules = [ info.configPath ];
+              modules = [
+                info.configPath
+              ]
+              ++ (
+                if builtins.pathExists systemFile then
+                  [
+                    {
+                      nixpkgs.hostPlatform = hostSystem;
+                    }
+                  ]
+                else
+                  [ ]
+              );
               specialArgs = specialArgs // {
                 hostName = name;
               };

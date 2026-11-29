@@ -103,6 +103,19 @@ in
     expected = [ ];
   };
 
+  testPlatformFilterEmptyPlatformsDrops = {
+    expr =
+      let
+        pkg = {
+          type = "derivation";
+          name = "emptyPlatforms";
+          meta.platforms = [ ];
+        };
+      in
+      names (filterPlatforms sys { emptyPlatforms = pkg; });
+    expected = [ ];
+  };
+
   # --- DevShells ---
 
   testFullDevshellNames = {

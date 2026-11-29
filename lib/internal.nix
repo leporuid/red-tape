@@ -3,6 +3,7 @@ let
   inherit (builtins)
     addErrorContext
     attrNames
+    concatStringsSep
     elem
     filter
     foldl'
@@ -10,6 +11,7 @@ let
     head
     intersectAttrs
     isAttrs
+    length
     listToAttrs
     map
     mapAttrs
@@ -94,6 +96,11 @@ let
               in
               if hits == [ ] then
                 null
+              else if length hits > 1 then
+                let
+                  desc = map (t: "${t.type} (${t.file})") hits;
+                in
+                throw "red-tape: ambiguous host type for '${name}' at '${hostPath}': matches multiple sentinels [${concatStringsSep ", " desc}]"
               else
                 {
                   inherit name;
@@ -181,15 +188,26 @@ let
         map (
           n:
           let
-            p = a.${n}.meta.platforms or [ ];
+            pkg = a.${n};
+            platforms = pkg.meta.platforms or null;
+            badPlatforms = pkg.meta.badPlatforms or [ ];
+            broken = pkg.meta.broken or false;
           in
-          if p == [ ] || elem system p then
+          if broken || elem system badPlatforms then
+            null
+          else if platforms != null then
+            if elem system platforms then
+              {
+                name = n;
+                value = pkg;
+              }
+            else
+              null
+          else
             {
               name = n;
-              value = a.${n};
+              value = pkg;
             }
-          else
-            null
         ) (attrNames a)
       )
     );

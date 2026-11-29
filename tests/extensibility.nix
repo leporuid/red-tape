@@ -58,6 +58,22 @@ in
       myhostType = "nixos";
     };
   };
+  testScanHostsAmbiguousSentinelsThrows = {
+    expr =
+      (builtins.tryEval (
+        scanHosts (fixtures + "/full/hosts") [
+          {
+            type = "type-a";
+            file = "configuration.nix";
+          }
+          {
+            type = "type-b";
+            file = "configuration.nix";
+          }
+        ]
+      )).success;
+    expected = false;
+  };
   testScanModuleSubdirs = {
     expr =
       let

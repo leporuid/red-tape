@@ -27,19 +27,37 @@
             info,
             specialArgs,
             inputs,
+            system ? null,
           }:
           let
             sm =
               inputs.system-manager or (throw "red-tape: system-manager contrib needs inputs.system-manager");
+            systemFile = info.hostPath + "/system.nix";
+            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
           in
           builtins.addErrorContext "while building system-manager host '${name}'" (
             sm.lib.makeSystemConfig {
-              modules = [ info.configPath ];
+              modules = [
+                info.configPath
+              ]
+              ++ (
+                if builtins.pathExists systemFile then
+                  [
+                    {
+                      nixpkgs.hostPlatform = hostSystem;
+                    }
+                  ]
+                else
+                  [ ]
+              );
               specialArgs = specialArgs // {
                 hostName = name;
               };
             }
           );
+      };
+      moduleTypes = {
+        system = "systemModules";
       };
     };
 }

@@ -262,6 +262,11 @@ in
     expected = false;
   };
 
+  testSystemManagerModuleTypes = {
+    expr = systemManager.moduleTypes.system;
+    expected = "systemModules";
+  };
+
   testAutoChecksHeterogeneousHosts = {
     expr = {
       x86Checks = autoChecksMixedResult.autoChecks "x86_64-linux";

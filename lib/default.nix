@@ -48,6 +48,7 @@ let
       prefix ? null,
       systems ? inputs.nixpkgs.lib.systems.flakeExposed,
       modules ? [ ],
+      overlays ? [ ],
       perSystem ? null,
       config ? { },
       flake ? { },
@@ -67,7 +68,12 @@ let
       modules = [ (mkRootModule contribs) ] ++ passthrough;
       config = {
         "red-tape/project" = {
-          inherit src self systems;
+          inherit
+            src
+            self
+            systems
+            overlays
+            ;
           inputs = inputs;
         }
         // (if prefix != null then { inherit prefix; } else { });

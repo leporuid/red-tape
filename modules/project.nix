@@ -49,6 +49,13 @@ in
             "expected a list of system strings";
       };
     };
+    overlays = {
+      type = {
+        name = "list-of-overlay";
+        verify = v: if builtins.isList v then null else "expected a list of nixpkgs overlays";
+      };
+      default = [ ];
+    };
   };
   impl =
     { options, ... }:
@@ -63,7 +70,13 @@ in
         (removeAttrs options.inputs [ "self" ]) // (if self != null then { inherit self; } else { });
       defaultSystem =
         if systems == [ ] then throw "red-tape: `systems` must not be empty" else head systems;
-      pkgsFor = system: import inputs.nixpkgs { inherit system; };
+      overlays = options.overlays;
+      pkgsFor =
+        system:
+        import inputs.nixpkgs {
+          inherit system;
+          overlays = options.overlays;
+        };
     in
     {
       inherit
@@ -74,6 +87,7 @@ in
         systems
         defaultSystem
         pkgsFor
+        overlays
         ;
     };
 }

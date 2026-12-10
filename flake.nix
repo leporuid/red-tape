@@ -58,7 +58,10 @@
                 else
                   throw "red-tape: hjemConfiguration missing required 'system' attribute";
               evalChecks = {
-                hasManifest = cfg ? manifest && (cfg.manifest.version or null) == 3;
+                hasManifest =
+                  cfg ? manifest
+                  && (cfg.manifest.version or null) == 3
+                  && builtins.isList (cfg.manifest.files or null);
                 hasValidSystem = cfg ? system && builtins.isString cfg.system && cfg.system != "";
               };
             }) output;

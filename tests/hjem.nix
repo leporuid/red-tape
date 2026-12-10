@@ -152,6 +152,13 @@ in
             manifest.version = 2;
           };
           missingSystem = {
+            manifest = {
+              version = 3;
+              files = [ ];
+            };
+          };
+          missingFiles = {
+            system = "x86_64-linux";
             manifest.version = 3;
           };
         };
@@ -167,6 +174,7 @@ in
         missingSystemValid = inv.children.missingSystem.evalChecks.hasManifest;
         missingSystemHasValidSystem = inv.children.missingSystem.evalChecks.hasValidSystem;
         missingSystemThrows = (builtins.tryEval inv.children.missingSystem.forSystems).success;
+        missingFilesValid = inv.children.missingFiles.evalChecks.hasManifest;
       };
     expected = {
       aliceValid = true;
@@ -179,6 +187,7 @@ in
       missingSystemValid = true;
       missingSystemHasValidSystem = false;
       missingSystemThrows = false;
+      missingFilesValid = false;
     };
   };
 
@@ -271,6 +280,22 @@ in
         }
       ];
       hasBuildJson = true;
+    };
+  };
+
+  testMissingInputThrows = {
+    expr =
+      (buildHosts {
+        discovered = hjemHosts;
+        inputs = {
+          inherit (flake.inputs) nixpkgs;
+        };
+        extraHostTypes = hjem.hostTypes;
+        defaultSystem = "x86_64-linux";
+      }).hjemConfigurations.alice;
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: hjem contrib needs inputs\\.hjem";
     };
   };
 }

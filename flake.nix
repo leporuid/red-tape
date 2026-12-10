@@ -59,16 +59,54 @@
                   throw "red-tape: hjemConfiguration missing required 'system' attribute";
               evalChecks = {
                 hasManifest =
-                  cfg ? manifest
+                  let
+                    allowedTypes = [
+                      "symlink"
+                      "copy"
+                      "delete"
+                      "directory"
+                      "modify"
+                    ];
+                    files = cfg.manifest.files or null;
+                    isValidEntry =
+                      f:
+                      let
+                        validType =
+                          builtins.isAttrs f && (f ? type) && builtins.isString f.type && builtins.elem f.type allowedTypes;
+                        validTarget = builtins.isAttrs f && (f ? target) && builtins.isString f.target && f.target != "";
+                        needsSource = validType && (f.type == "symlink" || f.type == "copy");
+                        validSource =
+                          !needsSource
+                          || (
+                            (f ? source)
+                            && (
+                              (builtins.isString f.source && f.source != "")
+                              || builtins.isPath f.source
+                              || (builtins.isAttrs f.source && f.source ? outPath)
+                            )
+                          );
+                      in
+                      validType && validTarget && validSource;
+                    noDuplicateTargets =
+                      let
+                        targets = builtins.map (f: f.target) files;
+                        uniqueTargets = builtins.attrNames (
+                          builtins.listToAttrs (
+                            builtins.map (t: {
+                              name = t;
+                              value = true;
+                            }) targets
+                          )
+                        );
+                      in
+                      builtins.length targets == builtins.length uniqueTargets;
+                  in
+                  (cfg ? manifest)
+                  && builtins.isAttrs cfg.manifest
                   && (cfg.manifest.version or null) == 3
-                  && builtins.isList (cfg.manifest.files or null)
-                  && builtins.all (
-                    f:
-                    builtins.isAttrs f
-                    && (f ? type && builtins.isString f.type && f.type != "")
-                    && (f ? target && builtins.isString f.target && f.target != "")
-                    && (f.type != "copy" || (f ? source && builtins.isString f.source && f.source != ""))
-                  ) cfg.manifest.files;
+                  && builtins.isList files
+                  && builtins.all isValidEntry files
+                  && noDuplicateTargets;
                 hasValidSystem = cfg ? system && builtins.isString cfg.system && cfg.system != "";
               };
             }) output;

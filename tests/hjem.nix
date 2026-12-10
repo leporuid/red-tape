@@ -321,4 +321,94 @@ in
       msg = "red-tape: hjem contrib needs inputs\\.hjem";
     };
   };
+
+  test_hasManifest_HardenedRules =
+    let
+      checkManifest =
+        files:
+        (flake.hjemSchemas.hjemConfigurations.inventory {
+          test = {
+            system = "x86_64-linux";
+            manifest = {
+              version = 3;
+              inherit files;
+            };
+          };
+        }).children.test.evalChecks.hasManifest;
+    in
+    {
+      expr = {
+        acceptsAllAllowedTypes = checkManifest [
+          {
+            type = "symlink";
+            target = "/Users/leporuid/.bashrc";
+            source = "/nix/store/00000000000000000000000000000000-bashrc";
+          }
+          {
+            type = "copy";
+            target = "/Users/leporuid/.claude/settings.json";
+            source = "/nix/store/00000000000000000000000000000000-claude-settings.json";
+          }
+          {
+            type = "directory";
+            target = "/Users/leporuid/.local/state/hjem";
+          }
+          {
+            type = "modify";
+            target = "/Users/leporuid/.config/example.conf";
+          }
+          {
+            type = "delete";
+            target = "/Users/leporuid/.obsolete";
+          }
+        ];
+        rejectsSymlinkEmptySource = checkManifest [
+          {
+            type = "symlink";
+            target = ".bashrc";
+            source = "";
+          }
+        ];
+        rejectsSymlinkMissingSource = checkManifest [
+          {
+            type = "symlink";
+            target = ".bashrc";
+          }
+        ];
+        rejectsCopyEmptySource = checkManifest [
+          {
+            type = "copy";
+            target = ".claude/settings.json";
+            source = "";
+          }
+        ];
+        rejectsUnknownType = checkManifest [
+          {
+            type = "hardlink";
+            target = ".bashrc";
+            source = "/nix/store/00000000000000000000000000000000-bashrc";
+          }
+        ];
+        rejectsDuplicateTarget = checkManifest [
+          {
+            type = "symlink";
+            target = ".bashrc";
+            source = "/nix/store/00000000000000000000000000000000-bashrc-a";
+          }
+          {
+            type = "copy";
+            target = ".bashrc";
+            source = "/nix/store/00000000000000000000000000000000-bashrc-b";
+          }
+        ];
+      };
+      expected = {
+        acceptsAllAllowedTypes = true;
+        rejectsSymlinkEmptySource = false;
+        rejectsSymlinkMissingSource = false;
+        rejectsCopyEmptySource = false;
+        rejectsUnknownType = false;
+        rejectsDuplicateTarget = false;
+      };
+    };
 }

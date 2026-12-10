@@ -8,7 +8,7 @@
       permissions = f.permissions or null;
       source = f.source or null;
       target = f.target or null;
-      type = f.type or null;
+      type = f.type or "symlink";
       uid = f.uid or null;
     };
 }

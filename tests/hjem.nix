@@ -161,6 +161,25 @@ in
             system = "x86_64-linux";
             manifest.version = 3;
           };
+          malformedFile = {
+            system = "x86_64-linux";
+            manifest = {
+              version = 3;
+              files = [ { target = ".config/test"; } ];
+            };
+          };
+          malformedCopy = {
+            system = "x86_64-linux";
+            manifest = {
+              version = 3;
+              files = [
+                {
+                  type = "copy";
+                  target = ".config/test";
+                }
+              ];
+            };
+          };
         };
       in
       {
@@ -175,6 +194,8 @@ in
         missingSystemHasValidSystem = inv.children.missingSystem.evalChecks.hasValidSystem;
         missingSystemThrows = (builtins.tryEval inv.children.missingSystem.forSystems).success;
         missingFilesValid = inv.children.missingFiles.evalChecks.hasManifest;
+        malformedFileValid = inv.children.malformedFile.evalChecks.hasManifest;
+        malformedCopyValid = inv.children.malformedCopy.evalChecks.hasManifest;
       };
     expected = {
       aliceValid = true;
@@ -188,6 +209,8 @@ in
       missingSystemHasValidSystem = false;
       missingSystemThrows = false;
       missingFilesValid = false;
+      malformedFileValid = false;
+      malformedCopyValid = false;
     };
   };
 

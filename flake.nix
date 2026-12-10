@@ -61,7 +61,14 @@
                 hasManifest =
                   cfg ? manifest
                   && (cfg.manifest.version or null) == 3
-                  && builtins.isList (cfg.manifest.files or null);
+                  && builtins.isList (cfg.manifest.files or null)
+                  && builtins.all (
+                    f:
+                    builtins.isAttrs f
+                    && (f ? type && builtins.isString f.type && f.type != "")
+                    && (f ? target && builtins.isString f.target && f.target != "")
+                    && (f.type != "copy" || (f ? source && builtins.isString f.source && f.source != ""))
+                  ) cfg.manifest.files;
                 hasValidSystem = cfg ? system && builtins.isString cfg.system && cfg.system != "";
               };
             }) output;

@@ -132,7 +132,20 @@
                 throw "red-tape: hjem-lib does not export required fileToJson function";
 
             activeFiles = map toManifestFile (
-              lib.flatten (map (set: lib.filter (file: file.enable or true) (builtins.attrValues set)) rawFiles)
+              lib.flatten (
+                map (
+                  set:
+                  lib.filter (file: file.enable or true) (
+                    lib.mapAttrsToList (
+                      name: file:
+                      if builtins.isAttrs file then
+                        file
+                      else
+                        throw "red-tape: hjem file entry '${name}' must be an attrset, got ${builtins.typeOf file}"
+                    ) set
+                  )
+                ) rawFiles
+              )
             );
 
             manifest = {

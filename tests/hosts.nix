@@ -282,4 +282,70 @@ in
       };
     };
   };
+
+  testHomeManagerBadSystemThrows = {
+    expr =
+      (buildHosts {
+        discovered = {
+          bad = {
+            type = "home-manager";
+            configPath = fixtures + "/home/hosts/alice/home-configuration.nix";
+            hostPath = fixtures + "/bad-system/empty";
+          };
+        };
+        inputs = {
+          home-manager.lib.homeManagerConfiguration = args: args;
+        };
+        extraHostTypes = homeManager.hostTypes;
+        defaultSystem = "x86_64-linux";
+      }).homeConfigurations.bad;
+    expectedError = {
+      type = "ThrownError";
+      msg = "must evaluate to a non-empty string";
+    };
+  };
+
+  testDarwinBadSystemThrows = {
+    expr =
+      (buildHosts {
+        discovered = {
+          bad = {
+            type = "darwin";
+            configPath = fixtures + "/darwin/hosts/macbook/darwin-configuration.nix";
+            hostPath = fixtures + "/bad-system/non-string";
+          };
+        };
+        inputs = {
+          nix-darwin.lib.darwinSystem = args: args;
+        };
+        extraHostTypes = darwin.hostTypes;
+        defaultSystem = "aarch64-darwin";
+      }).darwinConfigurations.bad;
+    expectedError = {
+      type = "ThrownError";
+      msg = "must evaluate to a non-empty string";
+    };
+  };
+
+  testSystemManagerBadSystemThrows = {
+    expr =
+      (buildHosts {
+        discovered = {
+          bad = {
+            type = "system-manager";
+            configPath = fixtures + "/system-manager/hosts/edge/system-configuration.nix";
+            hostPath = fixtures + "/bad-system/empty";
+          };
+        };
+        inputs = {
+          system-manager.lib.makeSystemConfig = args: args;
+        };
+        extraHostTypes = systemManager.hostTypes;
+        defaultSystem = "aarch64-linux";
+      }).systemConfigs.bad;
+    expectedError = {
+      type = "ThrownError";
+      msg = "must evaluate to a non-empty string";
+    };
+  };
 }

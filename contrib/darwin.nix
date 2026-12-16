@@ -32,27 +32,39 @@
           let
             nd = inputs.nix-darwin or (throw "red-tape: darwin contrib needs inputs.nix-darwin");
             systemFile = info.hostPath + "/system.nix";
-            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
+            hostSystem =
+              if builtins.pathExists systemFile then
+                let
+                  s = import systemFile;
+                in
+                if builtins.isString s && s != "" then
+                  s
+                else
+                  throw "red-tape: '${toString systemFile}' must evaluate to a non-empty string, got ${builtins.typeOf s}"
+              else
+                system;
           in
           builtins.addErrorContext "while building darwin host '${name}'" (
-            nd.lib.darwinSystem {
-              modules = [
-                info.configPath
-              ]
-              ++ (
-                if builtins.pathExists systemFile then
-                  [
-                    {
-                      nixpkgs.hostPlatform = hostSystem;
-                    }
-                  ]
-                else
-                  [ ]
-              );
-              specialArgs = specialArgs // {
-                hostName = name;
-              };
-            }
+            builtins.seq hostSystem (
+              nd.lib.darwinSystem {
+                modules = [
+                  info.configPath
+                ]
+                ++ (
+                  if builtins.pathExists systemFile then
+                    [
+                      {
+                        nixpkgs.hostPlatform = hostSystem;
+                      }
+                    ]
+                  else
+                    [ ]
+                );
+                specialArgs = specialArgs // {
+                  hostName = name;
+                };
+              }
+            )
           );
       };
       moduleTypes = {

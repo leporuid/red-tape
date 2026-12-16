@@ -35,7 +35,17 @@
               inputs.hjem or (throw "red-tape: hjem contrib needs inputs.hjem (e.g. `github:feel-co/hjem`)");
 
             systemFile = info.hostPath + "/system.nix";
-            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
+            hostSystem =
+              if builtins.pathExists systemFile then
+                let
+                  s = import systemFile;
+                in
+                if builtins.isString s && s != "" then
+                  s
+                else
+                  throw "red-tape: '${toString systemFile}' must evaluate to a non-empty string, got ${builtins.typeOf s}"
+              else
+                system;
             pkgs = pkgsFor hostSystem;
             lib = inputs.nixpkgs.lib or pkgs.lib;
             isDarwin = pkgs.stdenv.hostPlatform.isDarwin;

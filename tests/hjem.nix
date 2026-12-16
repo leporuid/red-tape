@@ -322,6 +322,29 @@ in
     };
   };
 
+  testBadSystemThrows = {
+    expr =
+      (buildHosts {
+        discovered = {
+          bad = {
+            type = "hjem";
+            configPath = fixtures + "/hjem/users/alice/hjem-configuration.nix";
+            hostPath = fixtures + "/bad-system/non-string";
+          };
+        };
+        inputs = {
+          hjem = fixtures + "/hjem/mock-hjem";
+          inherit (flake.inputs) nixpkgs;
+        };
+        extraHostTypes = hjem.hostTypes;
+        defaultSystem = "x86_64-linux";
+      }).hjemConfigurations.bad;
+    expectedError = {
+      type = "ThrownError";
+      msg = "must evaluate to a non-empty string";
+    };
+  };
+
   test_hasManifest_HardenedRules =
     let
       checkManifest =

@@ -33,27 +33,39 @@
             sm =
               inputs.system-manager or (throw "red-tape: system-manager contrib needs inputs.system-manager");
             systemFile = info.hostPath + "/system.nix";
-            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
+            hostSystem =
+              if builtins.pathExists systemFile then
+                let
+                  s = import systemFile;
+                in
+                if builtins.isString s && s != "" then
+                  s
+                else
+                  throw "red-tape: '${toString systemFile}' must evaluate to a non-empty string, got ${builtins.typeOf s}"
+              else
+                system;
           in
           builtins.addErrorContext "while building system-manager host '${name}'" (
-            sm.lib.makeSystemConfig {
-              modules = [
-                info.configPath
-              ]
-              ++ (
-                if builtins.pathExists systemFile then
-                  [
-                    {
-                      nixpkgs.hostPlatform = hostSystem;
-                    }
-                  ]
-                else
-                  [ ]
-              );
-              specialArgs = specialArgs // {
-                hostName = name;
-              };
-            }
+            builtins.seq hostSystem (
+              sm.lib.makeSystemConfig {
+                modules = [
+                  info.configPath
+                ]
+                ++ (
+                  if builtins.pathExists systemFile then
+                    [
+                      {
+                        nixpkgs.hostPlatform = hostSystem;
+                      }
+                    ]
+                  else
+                    [ ]
+                );
+                specialArgs = specialArgs // {
+                  hostName = name;
+                };
+              }
+            )
           );
       };
       moduleTypes = {

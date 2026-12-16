@@ -1,0 +1,1 @@
+../full/packages/hello.nix

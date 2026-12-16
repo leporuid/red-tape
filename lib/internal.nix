@@ -36,7 +36,10 @@ let
           filter (x: x != null) (
             map (
               name:
-              if entries.${name} == "directory" && pathExists (path + "/${name}/default.nix") then
+              if
+                (entries.${name} == "directory" || entries.${name} == "symlink")
+                && pathExists (path + "/${name}/default.nix")
+              then
                 {
                   inherit name;
                   value = {
@@ -56,7 +59,14 @@ let
               let
                 m = match "(.+)\\.nix$" name;
               in
-              if entries.${name} == "regular" && m != null && name != "default.nix" then
+              if
+                (
+                  entries.${name} == "regular"
+                  || (entries.${name} == "symlink" && !pathExists (path + "/${name}/default.nix"))
+                )
+                && m != null
+                && name != "default.nix"
+              then
                 {
                   name = head m;
                   value = {

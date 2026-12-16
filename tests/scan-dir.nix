@@ -43,4 +43,24 @@ in
     expr = builtins.attrNames (scanDir (full + "/checks"));
     expected = [ "mycheck" ];
   };
+
+  testSymlinks = {
+    expr =
+      let
+        res = scanDir (fixtures + "/symlinks");
+      in
+      {
+        names = builtins.sort builtins.lessThan (builtins.attrNames res);
+        fileType = res.linked-file.type;
+        dirType = res.linked-dir.type;
+      };
+    expected = {
+      names = [
+        "linked-dir"
+        "linked-file"
+      ];
+      fileType = "file";
+      dirType = "directory";
+    };
+  };
 }

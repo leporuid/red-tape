@@ -34,16 +34,28 @@
             hm = inputs.home-manager or (throw "red-tape: home-manager contrib needs inputs.home-manager");
             # home-manager can't infer the platform like nixosSystem; pass concrete pkgs.
             systemFile = info.hostPath + "/system.nix";
-            hostSystem = if builtins.pathExists systemFile then import systemFile else system;
+            hostSystem =
+              if builtins.pathExists systemFile then
+                let
+                  s = import systemFile;
+                in
+                if builtins.isString s && s != "" then
+                  s
+                else
+                  throw "red-tape: '${toString systemFile}' must evaluate to a non-empty string, got ${builtins.typeOf s}"
+              else
+                system;
           in
           builtins.addErrorContext "while building home-manager host '${name}'" (
-            hm.lib.homeManagerConfiguration {
-              pkgs = pkgsFor hostSystem;
-              modules = [ info.configPath ];
-              extraSpecialArgs = specialArgs // {
-                hostName = name;
-              };
-            }
+            builtins.seq hostSystem (
+              hm.lib.homeManagerConfiguration {
+                pkgs = pkgsFor hostSystem;
+                modules = [ info.configPath ];
+                extraSpecialArgs = specialArgs // {
+                  hostName = name;
+                };
+              }
+            )
           );
       };
       moduleTypes = {

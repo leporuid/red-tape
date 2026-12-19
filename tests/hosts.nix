@@ -348,4 +348,86 @@ in
       msg = "must evaluate to a non-empty string";
     };
   };
+
+  testHomeManagerMissingInputThrows = {
+    expr =
+      (buildHosts {
+        discovered = {
+          alice = {
+            type = "home-manager";
+            configPath = fixtures + "/hosts/users/alice/home-configuration.nix";
+            hostPath = fixtures + "/hosts/users/alice";
+          };
+        };
+        inputs = { };
+        extraHostTypes = homeManager.hostTypes;
+        defaultSystem = "x86_64-linux";
+      }).homeConfigurations.alice;
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: home-manager contrib needs inputs\\.home-manager";
+    };
+  };
+
+  testHomeManagerModuleTypes = {
+    expr = homeManager.moduleTypes;
+    expected = {
+      home = "homeModules";
+    };
+  };
+
+  testDarwinModuleTypes = {
+    expr = darwin.moduleTypes;
+    expected = {
+      darwin = "darwinModules";
+    };
+  };
+
+  testDarwinGetSystemThrows = {
+    expr = darwin.hostTypes.darwin.getSystem { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: darwin host missing config\\.nixpkgs\\.hostPlatform\\.system";
+    };
+  };
+
+  testDarwinGetCheckTargetThrows = {
+    expr = darwin.hostTypes.darwin.getCheckTarget { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: darwin host missing system activation package";
+    };
+  };
+
+  testHomeManagerGetSystemThrows = {
+    expr = homeManager.hostTypes.home-manager.getSystem { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: home-manager host missing pkgs\\.stdenv\\.hostPlatform\\.system";
+    };
+  };
+
+  testHomeManagerGetCheckTargetThrows = {
+    expr = homeManager.hostTypes.home-manager.getCheckTarget { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: home-manager host missing activationPackage";
+    };
+  };
+
+  testSystemManagerGetSystemThrows = {
+    expr = systemManager.hostTypes.system-manager.getSystem { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: system-manager host missing hostPlatform\\.system";
+    };
+  };
+
+  testSystemManagerGetCheckTargetThrows = {
+    expr = systemManager.hostTypes.system-manager.getCheckTarget { };
+    expectedError = {
+      type = "ThrownError";
+      msg = "red-tape: system-manager host missing toplevel check target";
+    };
+  };
 }
